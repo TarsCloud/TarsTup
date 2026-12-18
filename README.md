@@ -1,5 +1,31 @@
 [Read in English](README.en.md)
 
+## 运行库选择与迁移
+
+| 语言 | 推荐入口 |
+| --- | --- |
+| C、C#、Objective-C | 分别使用 [tup-c](tup-c/)、[tup-csharp](tup-csharp/) 和 [tup-oc](tup-oc/)。安装 [tarsc](https://github.com/TarsCloud/protoc) 对应别名后，可用 `tars2c`、`tars2cs` 和 `tars2oc` 生成编解码代码 |
+| Swift | 使用 [tup-swift](tup-swift/) 的 TarsKit，配合 `tarsc --swift_out=codec_only:gen Sample.tars` 生成标量和字节向量编解码 |
+| Windows C++ | 使用 [TarsCpp](https://github.com/TarsCloud/TarsCpp)。原来手工复制 `tup-windows-cpp` 头文件的工程需调整包含路径和构建配置 |
+| Python 3 | 安装 [TarsPython](https://github.com/TarsCloud/TarsPython) 的 wheel，用 `tars2python --dir=gen Hello.tars` 重新生成代码 |
+| PHP | 安装并启用 [phptars 扩展](https://github.com/TarsPHP/tars-extension)，使用 [tars2php](https://github.com/TarsPHP/tars2php) 的 Composer 入口生成代码 |
+
+### 从纯 PHP 运行库迁移
+
+独立的 [tup-php 历史版本](https://github.com/TarsCloud/TarsTup/tree/0ee48eae9ca7321e81991a8222e57d6e7c07906d/tup-php) 提供 `UniPacket` 和 `c_struct`。现有项目可按以下步骤迁移。
+
+1. 在运行应用的 PHP 环境中启用 `phptars`，用 `php --ri phptars` 检查命令行环境。仅安装 Composer 包不会加载扩展。
+2. 配置原始 IDL 和输出目录，运行 `php tars2php.php tars.proto.php`。生成的结构体继承 `TARS_Struct`，客户端通过 `tars-client` 调用扩展。
+3. 将手写的 `UniPacket` 调用迁移到 `TUPAPI` 或生成的客户端。用历史报文和实际对端验证协议版本、字段及返回值。无法安装扩展的项目可暂时固定历史版本。
+
+
+### 从 Python 2 迁移
+
+本仓库已移除独立的 Python 2 实现。仍需读取旧包时，可从 [tup-python 历史版本](https://github.com/TarsCloud/TarsTup/tree/0ee48eae9ca7321e81991a8222e57d6e7c07906d/tup-python) 获取源码。
+
+- 新 SDK 使用 `from tars.core import tarscore`。读取必填字段时，将 `packet.get(tarscore.int16, "aa")` 改为 `packet.get(tarscore.int16, "aa", True)`。
+- 新版 TarsPython 默认发送 TUP v3。使用 `TarsUniPacket(2)` 发送旧版嵌套映射。`decode()` 可读取带长度前缀的 v2 和 v3 包，包括早期 Python 3 采用单层映射的 v2 包。服务端处理 sBuffer 时调用 `decode_payload(data, version)`。仍需用业务历史数据验证自定义类型名。
+
 ## 关于协议、Tars文件以及翻译工具的说明
 
 **`TARS编码协议`、`TUP组包协议`、`TARS组包协议`三者之间的关系：**

@@ -25,19 +25,9 @@
 #import "TarsEnumHelper.h"
 #import <objc/runtime.h>
 
-inline BOOL isTarsEnumStringEqual(NSString *s1, NSString *s2)
+BOOL isTarsEnumStringEqual(NSString *s1, NSString *s2)
 {
-    if (s1 != s2) {
-        NSInteger i = s1.length;
-        if (i == s2.length) {
-            for (i--; i < 0; i--)
-                if ([s1 characterAtIndex:i] != [s2 characterAtIndex:i])
-                    return NO;
-            return YES;
-        }
-        return NO;
-    }
-    return YES;
+    return s1 == s2 || [s1 isEqualToString:s2];
 }
 
 @implementation TarsEnumHelper
@@ -64,7 +54,7 @@ inline BOOL isTarsEnumStringEqual(NSString *s1, NSString *s2)
 + (TarsEnum)_stoe:(NSString *)s
 {
     NSString *className = NSStringFromClass(self);
-    NSString *_s = [NSString stringWithFormat:@"%s_%s", [className substringToIndex:className.length - 6], s];
+    NSString *_s = [NSString stringWithFormat:@"%@_%@", [className substringToIndex:className.length - 6], s];
     return [self stoe:_s];
 }
 

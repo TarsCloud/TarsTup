@@ -185,15 +185,18 @@ inline static u32 pack_n(u8* dst, u8* val, u32 size)
 {
 	[self writeTag:tag type:TARS_TYPE_FLOAT];
     [self preventBufferOverflow:4];
-    _cursor += pack_32(&_streamBuffer[_cursor], val);
+    u32 bits;
+    memcpy(&bits, &val, sizeof(bits));
+    _cursor += pack_32(&_streamBuffer[_cursor], bits);
 }
 
 - (void)writeDouble:(double)val tag:(int)tag
 {
 	[self writeTag:tag type:TARS_TYPE_DOUBLE];
     [self preventBufferOverflow:8];
-    _cursor += pack_32(&_streamBuffer[_cursor], ((((long long)val) >> 32) & 0x00000000FFFFFFFF));
-	_cursor += pack_32(&_streamBuffer[_cursor], (((long long)val) & 0xFFFFFFFF));
+    u64 bits;
+    memcpy(&bits, &val, sizeof(bits));
+    _cursor += pack_64(&_streamBuffer[_cursor], bits);
 }
 
 - (void)writeBytes:(const void*)data size:(int)size

@@ -76,29 +76,9 @@ void JString_del(JString **st)
 
 void JString_copy(char * dest, const char * src, uint32_t len)
 {
-	char * pe = dest + len;
 	if (dest == NULL || src == NULL || (Int32)len < 0)
 		return;
-	for (; dest != pe; ++dest, ++src)
-		*dest = *src;
-	
-	if (dest < src)
-        {
-                for (; dest != pe; ++dest, ++src)
-                        *dest = *src;
-        }
-        else if (dest > src)  //fix bug: dest and src overlapping
-        {
-            printf("len[%d]\n", len);
-            char* pe = (char*)dest + len - 1;
-            const char* ps = (const char*)src + len - 1;
-
-           while(len-- > 0)
-           {
-              *pe-- = *ps--;
-           }
-
-        }
+	memmove(dest, src, len);
 }
 
 Int32 JString_copyChar(JString * s, char * data, uint32_t len)
@@ -1004,7 +984,7 @@ Int32 TarsInputStream_readShort(TarsInputStream * is, Short* n, uint8_t tag, Boo
 	case eChar:
 		ret = TarsInputStream_readByChar(is, &c);
 		if (TARS_SUCCESS != ret)	return ret;
-		*n = c;
+		*n = (signed char)c;
 
 		break;
 	case eShort:
@@ -1047,7 +1027,7 @@ Int32 TarsInputStream_readInt32(TarsInputStream * is, Int32* n, uint8_t tag, Boo
 	case eChar:
 		ret = TarsInputStream_readByChar(is, &c);
 		if (TARS_SUCCESS != ret)	return ret;
-		*n = c;
+		*n = (signed char)c;
 
 		break;
 	case eShort:
@@ -1100,19 +1080,22 @@ Int32 TarsInputStream_readInt64(TarsInputStream * is, Int64* n, uint8_t tag, Boo
 	case eChar:
 		ret = TarsInputStream_readByChar(is, &c);
 		if (TARS_SUCCESS != ret)	return ret;
-		i64.low = c;
+		i64.low = (signed char)c;
+		i64.high = i64.low < 0 ? -1 : 0;
 		*n = i64;
 		break;
 	case eShort:
 		ret = TarsInputStream_readByShort(is, &sh);
 		if (TARS_SUCCESS != ret)	return ret;
 		i64.low = (Short) tars_ntohs(sh);
+		i64.high = i64.low < 0 ? -1 : 0;
 		*n = i64;
 		break;
 	case eInt32:
 		ret = (Int32) TarsInputStream_readByInt32(is, &i32);
 		if (TARS_SUCCESS != ret)	return ret;
 		i64.low = (Int32) tars_ntohl(i32);
+		i64.high = i64.low < 0 ? -1 : 0;
 		*n = i64;
 		break;
 	case eInt64:
@@ -1130,7 +1113,7 @@ Int32 TarsInputStream_readInt64(TarsInputStream * is, Int64* n, uint8_t tag, Boo
 	case eChar:
 		ret = TarsInputStream_readByChar(is, &c);
 		if (TARS_SUCCESS != ret)	return ret;
-		*n = c;
+		*n = (signed char)c;
 		break;
 	case eShort:
 		ret = TarsInputStream_readByShort(is, &sh);

@@ -1,5 +1,31 @@
 [点我看中文版本](README.md)
 
+## Runtime selection and migration
+
+| Language | Recommended runtime |
+| --- | --- |
+| C, C#, Objective-C | Use [tup-c](tup-c/), [tup-csharp](tup-csharp/) and [tup-oc](tup-oc/) respectively. Install the [tarsc](https://github.com/TarsCloud/protoc) aliases `tars2c`, `tars2cs` and `tars2oc` to generate codecs |
+| Swift | Use [tup-swift](tup-swift/) with `tarsc --swift_out=codec_only:gen Sample.tars` for scalar and byte vector codecs |
+| Windows C++ | Use [TarsCpp](https://github.com/TarsCloud/TarsCpp). Projects that copied headers from `tup-windows-cpp` need to update their include paths and build settings |
+| Python 3 | Install the [TarsPython](https://github.com/TarsCloud/TarsPython) wheel and regenerate code with `tars2python --dir=gen Hello.tars` |
+| PHP | Enable the [phptars extension](https://github.com/TarsPHP/tars-extension) and generate code through the [tars2php](https://github.com/TarsPHP/tars2php) Composer entry point |
+
+### Migrating from pure PHP
+
+The [archived tup-php runtime](https://github.com/TarsCloud/TarsTup/tree/0ee48eae9ca7321e81991a8222e57d6e7c07906d/tup-php) provided `UniPacket` and `c_struct`. To migrate existing applications, follow these steps.
+
+1. Enable `phptars` in the application runtime. Check the CLI with `php --ri phptars`. Installing Composer packages alone does not load the extension.
+2. Configure the original IDL and output directory, then run `php tars2php.php tars.proto.php`. Generated structs extend `TARS_Struct`. Clients call the extension through `tars-client`.
+3. Port handwritten `UniPacket` calls to `TUPAPI` or the generated client. Check protocol versions, fields and return values against recorded packets and live peers. Projects unable to load extensions can temporarily pin the archived version.
+
+
+### Migrating from Python 2
+
+The standalone Python 2 implementation was removed. The [archived tup-python source](https://github.com/TarsCloud/TarsTup/tree/0ee48eae9ca7321e81991a8222e57d6e7c07906d/tup-python) remains available for decoding legacy packets.
+
+- Import `from tars.core import tarscore`. For required fields, change `packet.get(tarscore.int16, "aa")` to `packet.get(tarscore.int16, "aa", True)`.
+- TarsPython defaults to TUP v3. Use `TarsUniPacket(2)` for nested v2 maps. `decode()` accepts length-prefixed v2 and v3 frames, including early Python 3 flat v2 packets. Use `decode_payload(data, version)` for server-side sBuffer data. Verify custom type names against recorded traffic.
+
 ## Description of agreement, tars file, and translation tool
 
 **How `TARS encoding protocol`, `TUP grouping protocol`, and `TARS grouping protocol` correlate to one another:**

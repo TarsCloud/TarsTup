@@ -123,12 +123,12 @@
 {
     return [NSString stringWithFormat:
             @"{\n"
-            @"    tag      : %d\n"
+            @"    tag      : %ld\n"
             @"    required : %d\n"
             @"    name     : %@\n"
             @"    type     : %@\n"
             @"    ext      : %@\n"
-            @"}\n", self.tag, self.flag, self.name, self.type, self.ext];
+            @"}\n", (long)self.tag, self.flag, self.name, self.type, self.ext];
 }
 
 @end
@@ -144,6 +144,10 @@ static NSMutableDictionary *tarsv2_class_props_descriptions;
 @end
 
 @implementation TarsObjectV2
+
+// New bindings supply scalar defaults keyed by wire tag. Older bindings
+// inherit nil and retain their existing encoding and decoding behavior.
++ (NSDictionary *)tarsOptionalDefaults { return nil; }
 
 + (NSString *)tarsType
 {
@@ -193,6 +197,7 @@ static NSMutableDictionary *tarsv2_class_props_descriptions;
 	AUTO_COLLECT
     
     NSDictionary *description = [self tarsPropsDescription];
+    NSDictionary *defaults = [[self class] tarsOptionalDefaults];
     assert(description != nil);
     
     NSArray *keys = [description keysSortedByValueUsingSelector:@selector(compareWithTag:)];
@@ -202,6 +207,7 @@ static NSMutableDictionary *tarsv2_class_props_descriptions;
         
         // 关于类型编码，请参看《Object-C Runtime Programming Guide》的“Type Encodings”部分
         id theProperty = [self valueForKey:propInfo.name];
+        if (!propInfo.flag && [theProperty isEqual:[defaults objectForKey:key]]) continue;
         switch ([propInfo.type characterAtIndex:0]) 
         {
             case 'B':   // bool
@@ -243,6 +249,7 @@ static NSMutableDictionary *tarsv2_class_props_descriptions;
 	AUTO_COLLECT
     
     NSDictionary *description = [self tarsPropsDescription];
+    NSDictionary *defaults = [[self class] tarsOptionalDefaults];
     assert(description != nil);
     
     NSArray *keys = [description keysSortedByValueUsingSelector:@selector(compareWithTag:)];
@@ -267,6 +274,7 @@ static NSMutableDictionary *tarsv2_class_props_descriptions;
             case 'd':   // double
             {
                 NSNumber *value = [stream readNumber:propInfo.tag required:propInfo.flag];
+                if (!value && !propInfo.flag) value = [defaults objectForKey:key];
                 if (value != nil)
                     [self setValue:value forKey:propInfo.name];
                 break;
@@ -274,7 +282,8 @@ static NSMutableDictionary *tarsv2_class_props_descriptions;
             case '@':   // objects
             {
                 Class cls = NSClassFromString([propInfo.type substringWithRange:NSMakeRange(2, [propInfo.type length] - 3)]);
-                id value = [stream readAnything:propInfo.tag required:propInfo.flag description:(propInfo.ext != nil ? propInfo.ext : cls)];
+                id value = [stream readAnything:propInfo.tag required:propInfo.flag description:(propInfo.ext != nil ? (id)propInfo.ext : cls)];
+                if (!value && !propInfo.flag) value = [defaults objectForKey:key];
                 if (value != nil) {
                     assert([[value class] isSubclassOfClass:cls]);
                     [self setValue:value forKey:propInfo.name];
